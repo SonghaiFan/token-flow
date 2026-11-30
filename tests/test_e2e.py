@@ -25,8 +25,8 @@ from pathlib import Path
 import pytest
 from yarl import URL
 
-from token_tap.storage.trace import TraceWriter
 from tests.conftest import e2e_env, read_proxy_log, read_trace_records
+from token_tap.storage.trace import TraceWriter
 
 
 def _writer_for_dir(tmpdir: Path):

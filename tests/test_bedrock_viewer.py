@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from token_tap.server.viewer import _normalize_record_for_viewer
 from tests.conftest import playwright_skip_reason
+from token_tap.server.viewer import _normalize_record_for_viewer
 
 _pw_skip = playwright_skip_reason()
 

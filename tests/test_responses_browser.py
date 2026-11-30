@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from token_tap.server.viewer import _generate_html_viewer
 from tests.conftest import playwright_skip_reason
+from token_tap.server.viewer import _generate_html_viewer
 
 _pw_skip = playwright_skip_reason()
 pytestmark = pytest.mark.skipif(_pw_skip is not None, reason=_pw_skip or "")

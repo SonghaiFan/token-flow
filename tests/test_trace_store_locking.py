@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import e2e_env, trace_db_path
+from tests.test_e2e import PROJECT_ROOT, run_fake_upstream_in_thread
 from token_tap.commands.cli import _create_trace_writer
 from token_tap.storage.trace import TraceWriter
 from token_tap.storage.trace_store import TraceStore
-from tests.conftest import e2e_env, trace_db_path
-from tests.test_e2e import PROJECT_ROOT, run_fake_upstream_in_thread
 
 FAKE_LOCKING_CLIENT_SCRIPT = r"""#!/usr/bin/env python3
 import json
