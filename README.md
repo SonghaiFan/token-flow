@@ -5,147 +5,89 @@
   </picture>
 </h1>
 
-<p align="center"><b>Follow coding-agent conversations, token flow and request evidence on your own machine.</b></p>
+<p align="center"><b>Local-first Python trace proxy and React viewer for AI coding-agent conversations and token flow.</b></p>
 
-<p align="center">在本机追踪 AI 编程会话、token 构成与请求证据。</p>
+<p align="center">本地优先的 Python 代理与 React 查看器，用于追踪 AI 编程会话、Token 构成与请求证据。</p>
 
-<p align="center"><a href="#development-setup--开发环境">Get started / 开始</a> · <a href="#capture-an-agent--捕获-agent">Capture an agent / 捕获会话</a> · <a href="#architecture--架构">Architecture / 架构</a> · <a href="SECURITY.md">Privacy / 隐私</a></p>
+<p align="center"><a href="CONTRIBUTING.md">Contributing / 贡献指南</a> · <a href="SECURITY.md">Security / 隐私安全</a> · <a href="https://github.com/SonghaiFan/token-flow/issues">Issues</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/brand/overview-dark.svg" />
   <img src=".github/brand/overview-light.svg" width="1200" alt="Token Flow workflow illustration; not an application screenshot." />
 </picture>
 
-Token Flow is a local-first viewer for AI-agent conversations. It watches or proxies supported coding agents, stores their model requests locally, and turns raw traces into understandable conversations, turns, token composition, cache flow, and structured request evidence.
+Token Flow is a local-first capture backend and dashboard for AI coding agents (Codex CLI/App, Claude Code, Gemini CLI, and other supported clients). A single Python process handles proxy/transcript capture, SQLite storage, token/cache analysis, HTTP/SSE APIs, and serving the compiled static UI; trace databases stay local and may contain private prompts (see [SECURITY.md](SECURITY.md)).
 
-Token Flow 是一个本地优先的 AI Agent conversation 查看器。它通过监听或代理支持的编程 Agent，把模型请求保存在本地，并将原始轨迹整理成容易理解的 conversation、turn、token 构成、cache flow 和结构化 request evidence。
+Token Flow 是面向 AI 编程 Agent（Codex CLI/App、Claude Code、Gemini CLI 等）的本地优先捕获后端与可视化面板。单个 Python 进程统一承担代理/日志捕获、SQLite 存储、Token 与缓存分析、HTTP/SSE API 及静态 UI 托管；轨迹数据库保存在本机且可能包含私密上下文（详见 [SECURITY.md](SECURITY.md)）。
 
-> This project is evolving quickly and will remain free and open source forever. If you’ve downloaded it or are using it, please **Star** the repository and [**Follow @SonghaiFan**](https://github.com/SonghaiFan) to keep up with my projects. Your Star is my biggest source of support and motivation to keep building.
->
-> 这个项目正在快速迭代，并将永久免费开源。如果你已经下载或正在使用，欢迎 **Star** 收藏项目，并 [**Follow @SonghaiFan**](https://github.com/SonghaiFan) 关注后续项目动态。你的 Star 是对我最大的支持，也是我持续开发的最大动力。
+## Quick Start / 本地运行
 
-## What Token Flow does / Token Flow 做什么
+Prerequisites: Python 3.11+ (`.python-version` is `3.13`), `uv`, and Node.js 22+ (required to build `ui/`, not to serve at runtime).
 
-- Watches Codex CLI, Codex App, Claude Code, Gemini CLI, and other supported agent clients through the local capture backend.<br>通过本地 capture backend 监听 Codex CLI、Codex App、Claude Code、Gemini CLI 等支持的 Agent 客户端。
-- Groups captured requests into conversations, queries, and turns.<br>把捕获的请求整理成 conversation、query 和 turn。
-- Shows token composition and how categories change across turns.<br>展示 token 构成，以及不同 category 在多轮之间的变化。
-- Keeps structured, tree, and raw evidence linked to the same selected block.<br>让 structured、tree 和 raw evidence 联动到同一个选中块。
-- Stores traces on the local machine and redacts common authorization headers before recording.<br>轨迹保存在本机，写入前会移除常见的 authorization header。
-
-## Development setup / 开发环境
-
-Token Flow requires Python 3.11+, `uv`, and Node.js 22+.
-
-需要 Python 3.11+、`uv` 和 Node.js 22+。
+前置环境：Python 3.11+（`.python-version` 为 `3.13`）、`uv` 与 Node.js 22+（仅用于构建 `ui/`，运行期无需 Node.js）。
 
 ```bash
 git clone https://github.com/SonghaiFan/token-flow.git
 cd token-flow
 uv sync --extra dev
 
-cd ui
-npm ci
-npm run build
-npm run sync
-cd ..
-```
+# Build and sync the static UI into token_tap/static_ui/
+cd ui && npm ci && npm run build && npm run sync && cd ..
 
-Open the local dashboard (starts the shared service when needed, then returns to the shell):
-
-打开本地 dashboard（必要时启动共享服务，随后返回终端）：
-
-```bash
+# Start the shared local dashboard (default: http://127.0.0.1:19527/)
 uv run token-flow
 ```
 
-The default dashboard is `http://127.0.0.1:19527/`.
+Capture an agent session or inspect/stop the shared dashboard (flags after `--` are forwarded to the target client):
 
-默认地址是 `http://127.0.0.1:19527/`。
-
-## Capture an agent / 捕获 Agent
-
-Flags after `--` are passed to the selected client.
-
-`--` 后面的参数会传给所选客户端。
+捕获 Agent 会话或管理共享 dashboard（`--` 后的参数将透传给目标客户端）：
 
 ```bash
-# Codex CLI
 uv run token-flow capture codex --project . -- --full-auto
-
-# Codex App
 uv run token-flow capture codexapp --no-open
-
-# Claude Code
 uv run token-flow capture claude --project .
-
-# Gemini CLI
 uv run token-flow capture gemini --project . -- -p "hello"
-```
-
-To stop the shared dashboard:
-
-停止共享 dashboard：
-
-```bash
+uv run token-flow status
 uv run token-flow stop
 ```
 
-Use `uv run token-flow status` to show the dashboard URL and active database. The older `--tap-*` capture syntax remains available for compatibility.
+## Architecture & Structure / 技术栈与目录结构
 
-运行 `uv run token-flow status` 可查看 dashboard 地址和当前使用的数据库。旧版 `--tap-*` 捕获参数仍保留以保持兼容。
-
-## UI development / UI 开发
-
-The Vite + React application in `ui/` is the static UI source served by the Python dashboard.
-
-`ui/` 中的 Vite + React 应用是由 Python dashboard 托管的静态 UI 源码。
-
-```bash
-cd ui
-npm run dev
-```
-
-For the Python server to serve the latest production UI:
-
-让 Python 服务端加载最新的生产版 UI：
-
-```bash
-cd ui
-npm run lint
-npm run typecheck:vite
-npm run build
-npm run sync
-```
-
-Vite output is synced to `token_tap/static_ui/`; do not edit it directly.
-
-Vite 构建产物会同步到 `token_tap/static_ui/`，请勿直接修改该目录。
-
-## Architecture / 架构
+- **Stack**: Python 3.11+ (`fastapi`, `uvicorn`, `aiohttp`, `tiktoken`, `cryptography`, SQLite), React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, `pytest`, `ruff`, Playwright.<br>**技术栈**：Python 3.11+（`fastapi`、`uvicorn`、`aiohttp`、`tiktoken`、`cryptography`、SQLite）、React 19、TypeScript 5.9、Vite 8、Tailwind CSS 4、`pytest`、`ruff`、Playwright。
+- **Architecture docs**: See [static UI migration boundary](.agents/docs/architecture/static-ui-migration.md) and [local HTTP/SSE API contract](.agents/docs/architecture/http-api-contract.md). Do not edit `token_tap/static_ui/` directly; edit `ui/` and run `npm run sync`.<br>**架构文档**：参见[静态 UI 迁移架构边界](.agents/docs/architecture/static-ui-migration.md)与[本地 HTTP/SSE API 契约](.agents/docs/architecture/http-api-contract.md)。请勿直接修改 `token_tap/static_ui/`，应在 `ui/` 修改后执行 `npm run sync`。
 
 ```text
-agent client
-    ↓ local proxy or transcript watcher
-Python capture backend (`token_tap/`, compatibility namespace)
-    ↓ SQLite + local HTTP / SSE API
-Compiled static UI, served by the Python process
+token_tap/                    Python backend package (capture/, agents/, analysis/, storage/, server/, commands/, core/, static_ui/)
+ui/                           Vite + React dashboard source (components/, src/, lib/, styles/, scripts/)
+tests/                        Pytest unit, integration, Windows compatibility, and Playwright browser tests
+scripts/                      Maintenance helpers such as refresh_model_prices.py
+.agents/docs/architecture/    Layer ownership boundaries and HTTP/SSE API contracts
 ```
 
-The Python package name is temporarily retained because it is part of the working capture engine and local-data compatibility. It is not the product identity, and the separate `../claude-tap` checkout is reference material only. The target runtime uses one Python process for capture, storage, analysis, API, SSE, and static UI serving; Node.js is needed to build the UI, not to serve it. See [the static UI migration architecture boundary](.agents/docs/architecture/static-ui-migration.md) for layer ownership and current migration gaps. The observed route, payload, and event behavior is recorded in the [local HTTP and SSE API contract](.agents/docs/architecture/http-api-contract.md).
+## Development & Testing / 开发与测试
 
-Python package 名称暂时保留，用于支撑当前捕获引擎与本地数据兼容，它并非产品身份；旁边的 `../claude-tap` 目录仅作参考。目标运行时由单个 Python 进程统一承担捕获、存储、分析、API、SSE 与静态 UI 托管；Node.js 仅用于构建 UI，不参与运行期托管。各层职责边界与当前迁移缺口见[静态 UI 迁移架构边界](.agents/docs/architecture/static-ui-migration.md)，路由、负载与事件行为记录见[本地 HTTP 与 SSE API 契约](.agents/docs/architecture/http-api-contract.md)。
+| Command / 命令 | Description / 说明 |
+| --- | --- |
+| `uv run ruff check .` | Lint Python code with Ruff<br>使用 Ruff 检查 Python 代码规范 |
+| `uv run ruff format --check .` | Verify Python formatting with Ruff<br>使用 Ruff 校验 Python 代码格式 |
+| `uv run pytest tests/ -x --timeout=60` | Run Python test suite<br>运行 Python 测试套件 |
+| `npm --prefix ui run dev` | Start Vite dev server for `ui/`<br>启动 `ui/` 的 Vite 开发服务器 |
+| `npm --prefix ui run lint` | Lint frontend code with ESLint<br>使用 ESLint 检查前端代码 |
+| `npm --prefix ui run typecheck:vite` | Type-check the Vite UI (`tsconfig.vite.json`)<br>对 Vite UI 执行 TypeScript 类型检查 |
+| `npm --prefix ui run test:model` | Run frontend model unit tests<br>运行前端数据模型单元测试 |
+| `npm --prefix ui run build && npm --prefix ui run sync` | Build production UI and sync to `token_tap/static_ui/`<br>构建生产版 UI 并同步至 `token_tap/static_ui/` |
 
-## Privacy / 隐私
+## Contributing / 参与贡献
 
-Traces can contain prompts, tool schemas, tool results, file paths, and other private context. Keep trace databases and exports local unless they have been reviewed and redacted. See [SECURITY.md](SECURITY.md).
-
-轨迹数据可能包含 prompt、tool schema、tool result、文件路径和其他私密上下文。未经检查与脱敏，请勿分享数据库或导出文件。详见 [SECURITY.md](SECURITY.md)。
+1. Fork this repository and create a branch from `main`.<br>Fork 本仓库并从 `main` 创建开发分支。
+2. Run Python checks (`uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest tests/ -x --timeout=60`) and UI checks (`npm --prefix ui run lint`, `npm --prefix ui run typecheck:vite`, `npm --prefix ui run build`) before committing; see [CONTRIBUTING.md](CONTRIBUTING.md).<br>提交前运行 Python 检查（`ruff` 与 `pytest`）及前端检查（`lint`、`typecheck:vite`、`build`），详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+3. Open a pull request with a concise summary and verification notes.<br>提交包含简明改动说明与验证结果的 Pull Request。
 
 ## License / 许可证
 
-MIT. Token Flow retains the original license notices for inherited code.
+[MIT License](LICENSE). Token Flow retains the original license notices for inherited code.
 
-MIT。Token Flow 为继承的代码保留原作者的许可证声明。
+采用 [MIT 许可证](LICENSE)。Token Flow 为继承的代码保留原作者的许可证声明。
 
 ---
 
