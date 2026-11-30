@@ -2141,7 +2141,7 @@ async def test_dashboard_can_switch_and_persist_database_path(trace_db, monkeypa
             async with session.get(f"http://127.0.0.1:{port}/dashboard/database") as resp:
                 payload = await resp.json()
                 assert payload["db_path"] == str(selected.resolve())
-                assert payload["can_choose_path"] is True
+                assert payload["can_choose_path"] is (sys.platform == "darwin")
 
         assert selected.is_file()
         assert resolve_db_path() == selected.resolve()
