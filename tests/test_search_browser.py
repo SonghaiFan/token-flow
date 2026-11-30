@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from token_tap.server.viewer import _generate_html_viewer
 from tests.conftest import playwright_skip_reason
+from token_tap.server.viewer import _generate_html_viewer
 
 try:
     from playwright.sync_api import sync_playwright

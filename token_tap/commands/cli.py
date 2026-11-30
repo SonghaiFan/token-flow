@@ -62,6 +62,7 @@ if hasattr(sys.stderr, "reconfigure"):
 
 log = logging.getLogger("token-flow")
 
+
 def _create_trace_writer(
     *,
     store: TraceStore,

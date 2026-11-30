@@ -8,7 +8,6 @@ import pytest
 from aiohttp import web
 
 from token_tap.server.shared_dashboard import (
-    token_tap_VERSION,
     DEFAULT_DASHBOARD_PORT,
     _dashboard_listening_pids_for_port,
     _dashboard_lock_path,
@@ -27,6 +26,7 @@ from token_tap.server.shared_dashboard import (
     stop_dashboard_service,
     stop_legacy_dashboard_process,
     stop_shared_dashboard,
+    token_tap_VERSION,
 )
 from token_tap.storage.trace_store import resolve_db_path
 
@@ -658,9 +658,7 @@ async def test_is_dashboard_healthy_rejects_different_database(monkeypatch: pyte
     app = web.Application()
 
     async def health(request: web.Request) -> web.Response:
-        return web.json_response(
-            {"ok": True, "db_path": str(tmp_path / "other.sqlite3"), "version": token_tap_VERSION}
-        )
+        return web.json_response({"ok": True, "db_path": str(tmp_path / "other.sqlite3"), "version": token_tap_VERSION})
 
     app.router.add_get("/dashboard/health", health)
     runner, port = await _start_test_app(app)
@@ -743,12 +741,8 @@ async def test_ensure_shared_dashboard_stops_stale_dashboard_before_spawn(
 
     monkeypatch.setattr("token_tap.server.shared_dashboard.is_dashboard_healthy", fake_is_dashboard_healthy)
     monkeypatch.setattr("token_tap.server.shared_dashboard.stop_dashboard_service", fake_stop_dashboard_service)
-    monkeypatch.setattr(
-        "token_tap.server.shared_dashboard._spawn_dashboard_subprocess_if_needed", fake_spawn_if_needed
-    )
-    monkeypatch.setattr(
-        "token_tap.server.shared_dashboard.wait_for_dashboard_healthy", fake_wait_for_dashboard_healthy
-    )
+    monkeypatch.setattr("token_tap.server.shared_dashboard._spawn_dashboard_subprocess_if_needed", fake_spawn_if_needed)
+    monkeypatch.setattr("token_tap.server.shared_dashboard.wait_for_dashboard_healthy", fake_wait_for_dashboard_healthy)
 
     url, spawned = await ensure_shared_dashboard(
         host="127.0.0.1",

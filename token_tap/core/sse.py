@@ -591,7 +591,12 @@ class SSEReassembler:
             current = existing[index] if isinstance(existing[index], dict) else {}
             merged = {**current, **copy.deepcopy(detail)}
             old_text, new_text = current.get("text"), detail.get("text")
-            if isinstance(old_text, str) and old_text and isinstance(new_text, str) and not new_text.startswith(old_text):
+            if (
+                isinstance(old_text, str)
+                and old_text
+                and isinstance(new_text, str)
+                and not new_text.startswith(old_text)
+            ):
                 merged["text"] = old_text + new_text
             existing[index] = merged
 

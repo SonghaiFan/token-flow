@@ -250,7 +250,9 @@ def test_chat_completions_reasoning_details_deltas_are_concatenated() -> None:
     snap = r.reconstruct()
     assert snap is not None
     msg = snap["choices"][0]["message"]
-    assert msg["reasoning_details"] == [{"type": "reasoning.text", "text": "The user said hello.", "format": "unknown", "index": 0}]
+    assert msg["reasoning_details"] == [
+        {"type": "reasoning.text", "text": "The user said hello.", "format": "unknown", "index": 0}
+    ]
     assert snap["content"][0] == {"type": "thinking", "thinking": "The user said hello."}
 
 
